@@ -28,7 +28,7 @@ export default tseslint.config(
               message: "The domain cannot depend on outer layers (ADR-001).",
             },
             {
-              group: ["@aws-sdk/*", "fastify", "zod"],
+              group: ["@aws-sdk/*", "@google/genai", "fastify", "zod"],
               message: "The domain knows nothing about infrastructure or edge libraries (ADR-001).",
             },
           ],

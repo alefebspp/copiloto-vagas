@@ -133,3 +133,25 @@ The API has to run on AWS and be deployed from GitHub on every merge. The reposi
 - Cold starts add latency to the first request after idle time; accepted for this traffic.
 - HTTP API integrations time out after 30 seconds, and Lambda bills while it waits for Bedrock. Synchronous analysis is fine while it finishes within seconds; long work moves to asynchronous processing (M6).
 - Revisit the compute choice if traffic becomes constant (always-on becomes cheaper than per-request), latency must be predictable, or connections must stay open (streaming, websockets).
+
+## ADR-006: Gemini instead of Bedrock for the language model
+
+**Status:** accepted (2026-12-04). Replaces the provider choice in ADR-004; items 1 to 6 of ADR-004 still hold.
+
+### Context
+
+The account's Bedrock quota for every model is 0 tokens per day. AWS support declined a minimal increase: approval needs usage history, which a quota of 0 cannot produce, and further review goes through the sales team. The rest of the AWS plan (Lambda, API Gateway, DynamoDB, SQS) is not affected.
+
+### Decision
+
+1. **The language model runs on the Gemini Developer API** (Google AI Studio), through the official `@google/genai` SDK. Its free tier covers the project's volume.
+2. **Same port, new adapter.** `GeminiLanguageModel` implements `LanguageModel` with forced function calling (`mode: ANY` restricted to the analysis tool), the equivalent of Bedrock's forced `toolChoice`. The prompt, schema, validation and retry policy in `analyzeJob` do not change.
+3. **The Bedrock adapter stays.** It is tested, costs nothing to keep, and the provider is chosen in the composition root (`LLM_PROVIDER`, default `gemini`).
+4. **The API key is a secret, never code.** Locally it comes from the `GEMINI_API_KEY` environment variable; in AWS it will come from a secret store (decided in M3/M4).
+5. **Only public data goes to the free tier.** Prompts on the free tier may be used by Google to improve its models, so the copilot sends job posts (public) and the resume without contact details.
+
+### Consequences
+
+- The domain and the application were untouched by the switch: the change is one adapter and one line of wiring (ADR-001 in practice).
+- The model now runs outside AWS: calls from Lambda go over the internet with an API key instead of IAM, and the free tier's per-minute limits apply.
+- Thinking tokens, when the model uses them, are billed as output and share the output budget; usage reports them as output tokens.

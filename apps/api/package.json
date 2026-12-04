@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1171.0",
+    "@google/genai": "^3.7.0",
     "zod": "^4.6.7"
   }
 }
